@@ -1,0 +1,30 @@
+services:
+  stats:
+    build: .
+    environment:
+      PORT: "8080"
+    expose:
+      - "8080"
+    volumes:
+      - stats-data:/data
+    networks:
+      - internal
+    restart: unless-stopped
+  proxy:
+    image: httpd:alpine
+    depends_on:
+      - stats
+    ports:
+      - "8080:80"
+    volumes:
+      - ./apache/proxy.conf:/usr/local/apache2/conf/extra/proxy.conf:ro
+      - stats-data:/usr/local/apache2/htdocs/data:ro
+    command: sh -c "grep -q 'extra/proxy.conf' conf/httpd.conf || echo 'Include conf/extra/proxy.conf' >> conf/httpd.conf; exec httpd-foreground"
+    networks:
+      - internal
+    restart: unless-stopped
+networks:
+  internal:
+    driver: bridge
+volumes:
+  stats-data:
